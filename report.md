@@ -53,12 +53,12 @@
 Минимальные PromQL:
 
 - p95 latency:
-  `histogram_quantile(0.95, sum(rate(service_request_duration_seconds_bucket[5m])) by (le, path))`
+  `histogram_quantile(0.95, sum(rate(st25__service_request_duration_seconds_bucket[5m])) by (le, path))`
 - RPS:
-  `sum(rate(service_requests_total[1m])) by (path, method)`
+  `sum(rate(st25__service_requests_total[1m])) by (path, method)`
 - Error rate:
-  `sum(rate(service_errors_total[5m])) by (path, status_code)`
+  `sum(rate(st25__service_errors_total[5m])) by (path, status_code)`
 - p99 inference:
-  `histogram_quantile(0.99, sum(rate(service_inference_duration_seconds_bucket[5m])) by (le))`
+  `histogram_quantile(0.99, sum(rate(st25__service_inference_duration_seconds_bucket[5m])) by (le))`
 - model updates:
-  `sum(increase(service_model_update_total[1h])) by (source, status)`
+  `sum(increase(st25__service_model_update_total[1h])) by (source, status)`

@@ -7,85 +7,85 @@ from prometheus_client import Counter, Gauge, Histogram
 
 # Request-level technical metrics
 REQUESTS_TOTAL = Counter(
-    'service_requests_total',
+    'st25__service_requests_total',
     'Total number of HTTP requests',
     ['method', 'path', 'status_code'],
 )
 REQUEST_DURATION_SECONDS = Histogram(
-    'service_request_duration_seconds',
+    'st25__service_request_duration_seconds',
     'HTTP request duration in seconds',
     ['method', 'path'],
     buckets=(0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10),
 )
 ERRORS_TOTAL = Counter(
-    'service_errors_total',
+    'st25__service_errors_total',
     'Total number of HTTP error responses',
     ['path', 'status_code'],
 )
 
 # Resource metrics
 PROCESS_MEMORY_RSS_BYTES = Gauge(
-    'service_process_memory_rss_bytes',
+    'st25__service_process_memory_rss_bytes',
     'Resident memory size in bytes',
 )
 PROCESS_CPU_PERCENT = Gauge(
-    'service_process_cpu_percent',
+    'st25__service_process_cpu_percent',
     'CPU usage percent for current process',
 )
 
 # Input preprocessing and feature statistics
 PREPROCESS_DURATION_SECONDS = Histogram(
-    'service_preprocess_duration_seconds',
+    'st25__service_preprocess_duration_seconds',
     'Data preprocessing duration in seconds',
     buckets=(0.0005, 0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1),
 )
 MISSING_REQUIRED_FEATURES_TOTAL = Counter(
-    'service_missing_required_features_total',
+    'st25__service_missing_required_features_total',
     'Count of missing required features in incoming requests',
     ['feature'],
 )
 INPUT_NUMERIC_FEATURE_VALUE = Histogram(
-    'service_input_numeric_feature_value',
+    'st25__service_input_numeric_feature_value',
     'Observed numeric feature values from incoming requests',
     ['feature'],
     buckets=(-1, 0, 1, 10, 50, 100, 1000, 10000, 100000, 1000000),
 )
 INPUT_CATEGORICAL_FEATURE_TOTAL = Counter(
-    'service_input_categorical_feature_total',
+    'st25__service_input_categorical_feature_total',
     'Observed categorical feature values from incoming requests',
     ['feature', 'value'],
 )
 
 # Model metrics
 INFERENCE_DURATION_SECONDS = Histogram(
-    'service_inference_duration_seconds',
+    'st25__service_inference_duration_seconds',
     'Model inference duration in seconds',
     buckets=(0.0005, 0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 5),
 )
 MODEL_PROBABILITY = Histogram(
-    'service_model_probability',
+    'st25__service_model_probability',
     'Predicted positive-class probabilities',
     buckets=(0.0, 0.01, 0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99, 1.0),
 )
 MODEL_PREDICTION_TOTAL = Counter(
-    'service_model_prediction_total',
+    'st25__service_model_prediction_total',
     'Prediction counts by predicted class',
     ['prediction'],
 )
 
 # Model lifecycle and production metadata
 MODEL_UPDATE_TOTAL = Counter(
-    'service_model_update_total',
+    'st25__service_model_update_total',
     'Model update attempts',
     ['source', 'status'],
 )
 PROD_MODEL_INFO = Gauge(
-    'service_prod_model_info',
+    'st25__service_prod_model_info',
     'Current model in production (run_id + model_type)',
     ['run_id', 'model_type'],
 )
 PROD_MODEL_FEATURE_INFO = Gauge(
-    'service_prod_model_feature_info',
+    'st25__service_prod_model_feature_info',
     'Features required by the current production model',
     ['run_id', 'feature'],
 )
