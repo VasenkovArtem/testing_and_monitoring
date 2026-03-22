@@ -20,5 +20,5 @@ export DEFAULT_RUN_ID=<your_run_id>
 docker compose up --build
 ```
 
-Сервис будет доступен на `http://<ip>:1488`.
+Сервис будет доступен на `http://<ip>:8892`.
 

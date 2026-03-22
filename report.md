@@ -43,3 +43,22 @@
     статусы 200/422/404.
 - `tests/integration/test_model.py` — проверка контейнера модели (`Model.set/get/features`) с mock загрузки.
 - `tests/e2e/test_service.py` — e2e smoke: сервис поднимается и отдает предсказание (при наличии `MLFLOW_TRACKING_URI` и `DEFAULT_RUN_ID`).
+
+## Мониторинг (внешние Prometheus/Grafana)
+
+- Локально поднимается только сервис; `/metrics` уже отдает метрики в формате Prometheus.
+- Во внешний Prometheus нужно добавить target: `<host>:8892/metrics` (scrape pull-модель).
+- Внешняя Grafana строит дашборды из этого Prometheus.
+
+Минимальные PromQL:
+
+- p95 latency:
+  `histogram_quantile(0.95, sum(rate(service_request_duration_seconds_bucket[5m])) by (le, path))`
+- RPS:
+  `sum(rate(service_requests_total[1m])) by (path, method)`
+- Error rate:
+  `sum(rate(service_errors_total[5m])) by (path, status_code)`
+- p99 inference:
+  `histogram_quantile(0.99, sum(rate(service_inference_duration_seconds_bucket[5m])) by (le))`
+- model updates:
+  `sum(increase(service_model_update_total[1h])) by (source, status)`
