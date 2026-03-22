@@ -1,14 +1,21 @@
 from fastapi.responses import JSONResponse
 
 
-class InputContainsNan(Exception):
-    """Raised when input/DataFrame contains NaN or None values (missing required features)."""
+class MissingRequiredFeatures(Exception):
+    """Raised when input misses at least one model-required feature."""
+
+    def __init__(self, missing_features: list[str]):
+        self.missing_features = missing_features
+        super().__init__('Missing required features')
 
 
-def input_contains_nan_handler(request, exc):
+def missing_required_features_handler(request, exc):
     return JSONResponse(
         status_code=422,
-        content={'detail': 'Input contains missing values (NaN). All required features must be provided.'},
+        content={
+            'detail': 'Missing required features for model inference.',
+            'missing_features': exc.missing_features,
+        },
     )
 
 

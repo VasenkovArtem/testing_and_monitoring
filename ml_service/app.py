@@ -5,10 +5,10 @@ from fastapi import FastAPI, HTTPException
 
 from ml_service import config
 from ml_service.exceptions import (
-    InputContainsNan,
+    MissingRequiredFeatures,
     ModelNotFound,
     WrongRunId,
-    input_contains_nan_handler,
+    missing_required_features_handler,
     model_not_found_handler,
     wrong_run_id_handler,
 )
@@ -43,7 +43,7 @@ async def lifespan(app: FastAPI):
 def create_app() -> FastAPI:
     app = FastAPI(title='MLflow FastAPI service', version='1.0.0', lifespan=lifespan)
 
-    app.add_exception_handler(InputContainsNan, input_contains_nan_handler)
+    app.add_exception_handler(MissingRequiredFeatures, missing_required_features_handler)
     app.add_exception_handler(WrongRunId, wrong_run_id_handler)
     app.add_exception_handler(ModelNotFound, model_not_found_handler)
 
@@ -59,9 +59,11 @@ def create_app() -> FastAPI:
         if model is None:
             raise HTTPException(status_code=503, detail='Model is not loaded yet')
 
-        df = to_dataframe(request, needed_columns=MODEL.features)
-        if df.isna().any().any():
-            raise InputContainsNan()
+        needed_columns = list(MODEL.features)
+        df = to_dataframe(request, needed_columns=needed_columns)
+        missing_features = [column for column in needed_columns if df[column].isna().any()]
+        if missing_features:
+            raise MissingRequiredFeatures(missing_features=missing_features)
 
         probability = model.predict_proba(df)[0][1]
         prediction = int(probability >= 0.5)
