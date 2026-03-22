@@ -1,9 +1,17 @@
 from typing import Any
 from contextlib import asynccontextmanager
-import numpy as np
+
 from fastapi import FastAPI, HTTPException
 
 from ml_service import config
+from ml_service.exceptions import (
+    InputContainsNan,
+    ModelNotFound,
+    WrongRunId,
+    input_contains_nan_handler,
+    model_not_found_handler,
+    wrong_run_id_handler,
+)
 from ml_service.features import to_dataframe
 from ml_service.mlflow_utils import configure_mlflow
 from ml_service.model import Model
@@ -35,6 +43,10 @@ async def lifespan(app: FastAPI):
 def create_app() -> FastAPI:
     app = FastAPI(title='MLflow FastAPI service', version='1.0.0', lifespan=lifespan)
 
+    app.add_exception_handler(InputContainsNan, input_contains_nan_handler)
+    app.add_exception_handler(WrongRunId, wrong_run_id_handler)
+    app.add_exception_handler(ModelNotFound, model_not_found_handler)
+
     @app.get('/health')
     def health() -> dict[str, Any]:
         model_state = MODEL.get()
@@ -48,6 +60,8 @@ def create_app() -> FastAPI:
             raise HTTPException(status_code=503, detail='Model is not loaded yet')
 
         df = to_dataframe(request, needed_columns=MODEL.features)
+        if df.isna().any().any():
+            raise InputContainsNan()
 
         probability = model.predict_proba(df)[0][1]
         prediction = int(probability >= 0.5)
