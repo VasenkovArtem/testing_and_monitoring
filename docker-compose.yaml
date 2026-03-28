@@ -11,8 +11,11 @@ services:
     volumes:
       - ./:/app
     ports:
-      - 1488:8890
+      - 1488:8895
+      # что что?
     environment:
       - MLFLOW_TRACKING_URI=http://158.160.2.37:5000/
-      - DEFAULT_RUN_ID=${DEFAULT_RUN_ID}
-    command: uvicorn main:app --host 0.0.0.0 --port 8890
+      # - DEFAULT_RUN_ID=${DEFAULT_RUN_ID}
+      # - DEFAULT_RUN_ID=6d4ea5ede97748929d88c86d2bd1a51c
+      - DEFAULT_RUN_ID=6aabc0c952f549a2b9b7f2d9c698a2b3
+    command: uvicorn main:app --host 0.0.0.0 --port 8895
