@@ -1,71 +1,29 @@
-from pydantic import BaseModel, Field
-
+from pydantic import BaseModel, Field, ConfigDict
 
 class PredictRequest(BaseModel):
-    age: int | None = Field(default=None, description='Возраст человека')
-    workclass: str | None = Field(default=None, description='Тип занятости')
-    fnlwgt: int | None = Field(
-        default=None,
-        description='Вес наблюдения в данных переписи',
-    )
-    education: str | None = Field(default=None, description='Образование')
-    education_num: int | None = Field(
-        default=None,
-        alias='education.num',
-        description='Уровень образования в виде числа',
-    )
-    marital_status: str | None = Field(
-        default=None,
-        alias='marital.status',
-        description='Семейное положение',
-    )
-    occupation: str | None = Field(
-        default=None,
-        description='Профессия / род деятельности',
-    )
-    relationship: str | None = Field(
-        default=None,
-        description='Роль человека в семье',
-    )
-    race: str | None = Field(default=None, description='Расовая группа')
-    sex: str | None = Field(
-        default=None,
-        description='Пол человека (Male / Female)',
-    )
-    capital_gain: int | None = Field(
-        default=None,
-        alias='capital.gain',
-        description='Доход от капитала (прибыль от продажи активов)',
-    )
-    capital_loss: int | None = Field(
-        default=None,
-        alias='capital.loss',
-        description='Убытки от капитала',
-    )
-    hours_per_week: int | None = Field(
-        default=None,
-        alias='hours.per.week',
-        description='Количество рабочих часов в неделю',
-    )
-    native_country: str | None = Field(
-        default=None,
-        alias='native.country',
-        description='Страна происхождения',
-    )
+    model_config = ConfigDict(populate_by_name=True)
 
-    class Config:
-        allow_population_by_field_name = True
-
+    age: int = Field(default=35)
+    workclass: str = Field(default="Private")
+    fnlwgt: int = Field(default=100000)
+    education: str = Field(default="Bachelors")
+    education_num: int = Field(default=13, alias="education.num")
+    marital_status: str = Field(default="Married-civ-spouse", alias="marital.status")
+    occupation: str = Field(default="Exec-managerial")
+    relationship: str = Field(default="Husband")
+    race: str = Field(default="White")
+    sex: str = Field(default="Male")
+    capital_gain: int = Field(default=0, alias="capital.gain")
+    capital_loss: int = Field(default=0, alias="capital.loss")
+    hours_per_week: int = Field(default=40, alias="hours.per.week")
+    native_country: str = Field(default="United-States", alias="native.country")
 
 class PredictResponse(BaseModel):
-    prediction: int = Field(description='Предсказанный класс')
-    probability: float = Field(description='Вероятность предсказанного класса')
-
+    prediction: int
+    probability: float
 
 class UpdateModelRequest(BaseModel):
-    run_id: str = Field(description='MLflow run_id')
-
+    run_id: str = Field(default="3181e3f736a54fc5829d9f3e093b7688")
 
 class UpdateModelResponse(BaseModel):
-    run_id: str = Field(description='MLflow run_id')
-
+    run_id: str
