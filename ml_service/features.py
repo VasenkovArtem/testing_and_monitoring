@@ -1,5 +1,4 @@
 import pandas as pd
-
 from ml_service.schemas import PredictRequest
 
 
@@ -20,10 +19,24 @@ FEATURE_COLUMNS = [
     'native.country',
 ]
 
-
 def to_dataframe(req: PredictRequest, needed_columns: list[str] = None) -> pd.DataFrame:
-    columns = [
-        column for column in needed_columns if column in FEATURE_COLUMNS
-    ] if needed_columns is not None else FEATURE_COLUMNS
-    row = [getattr(req, column.replace('.', '_')) for column in columns]
-    return pd.DataFrame([row], columns=columns)
+    if needed_columns is None:
+        needed_columns = FEATURE_COLUMNS
+
+    unknown_cols = set(needed_columns) - set(FEATURE_COLUMNS)
+    if unknown_cols:
+        raise ValueError(f"Unknown features: {unknown_cols}")
+
+    row = []
+    missing = []
+    for col in needed_columns:
+        attr = col.replace('.', '_')
+        if not hasattr(req, attr) or getattr(req, attr) is None:
+            missing.append(col)
+        else:
+            row.append(getattr(req, attr))
+
+    if missing:
+        raise KeyError(f"Missing features: {missing}")
+
+    return pd.DataFrame([row], columns=needed_columns)
