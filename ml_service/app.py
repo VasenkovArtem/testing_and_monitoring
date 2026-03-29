@@ -1,11 +1,13 @@
 from typing import Any
 from contextlib import asynccontextmanager
 import numpy as np
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 
 from ml_service import config
 from ml_service.features import to_dataframe
 from ml_service.mlflow_utils import configure_mlflow
+from ml_service.features import to_dataframe
+from prometheus_client import Counter, Histogram, Gauge, generate_latest, CONTENT_TYPE_LATEST
 from ml_service.model import Model
 from ml_service.schemas import (
     PredictRequest,
@@ -40,6 +42,10 @@ def create_app() -> FastAPI:
         model_state = MODEL.get()
         run_id = model_state.run_id
         return {'status': 'ok', 'run_id': run_id}
+    
+    @app.get('/metrics')
+    def metrics():
+        return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
     @app.post('/predict', response_model=PredictResponse)
     def predict(request: PredictRequest) -> PredictResponse:
@@ -47,9 +53,17 @@ def create_app() -> FastAPI:
         if model is None:
             raise HTTPException(status_code=503, detail='Model is not loaded yet')
 
-        df = to_dataframe(request, needed_columns=MODEL.features)
+        try:
+            df = to_dataframe(request, needed_columns=MODEL.features)
+        except ValueError as e:
+            raise HTTPException(status_code=422, detail=str(e))
+        except Exception as e:
+            raise HTTPException(status_code=500, detail='Preprocessing failed')
 
-        probability = model.predict_proba(df)[0][1]
+        try:
+            probability = model.predict_proba(df)[0][1]
+        except Exception as e:
+            raise HTTPException(status_code=500, detail='Model inference failed')
         prediction = int(probability >= 0.5)
 
         return PredictResponse(prediction=prediction, probability=probability)
