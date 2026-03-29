@@ -11,10 +11,6 @@ def tracking_uri() -> str:
 
 
 def default_run_id() -> str:
-    """
-    Returns model URI for startup.
-    """
-
     default_run_id = os.getenv('DEFAULT_RUN_ID')
     if not default_run_id:
         raise RuntimeError('Set DEFAULT_RUN_ID to load model on startup')

@@ -1,9 +1,9 @@
 import threading
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from sklearn.pipeline import Pipeline
 
-from ml_service.mlflow_utils import load_model
+from ml_service import mlflow_utils
 
 
 class ModelData(NamedTuple):
@@ -12,10 +12,6 @@ class ModelData(NamedTuple):
 
 
 class Model:
-    """
-    Thread-safe container for the currently active model.
-    """
-
     def __init__(self) -> None:
         self.lock = threading.RLock()
         self.data = ModelData(model=None, run_id=None)
@@ -25,10 +21,26 @@ class Model:
             return self.data
 
     def set(self, run_id: str) -> None:
-        model = load_model(run_id=run_id)
+        model = mlflow_utils.load_model(run_id=run_id)
         with self.lock:
             self.data = ModelData(model=model, run_id=run_id)
 
+    def inference_snapshot(self) -> tuple[Any, list[str], str | None]:
+        with self.lock:
+            m = self.data.model
+            rid = self.data.run_id
+        if m is None:
+            return None, [], rid
+        names = getattr(m, 'feature_names_in_', None)
+        if names is not None:
+            return m, [str(x) for x in list(names)], rid
+        inner = getattr(m, '_final_estimator', m)
+        names = getattr(inner, 'feature_names_in_', None)
+        if names is not None:
+            return m, [str(x) for x in list(names)], rid
+        return m, [], rid
+
     @property
     def features(self) -> list[str]:
-        return self.data.model.feature_names_in_
+        _, cols, _ = self.inference_snapshot()
+        return cols
