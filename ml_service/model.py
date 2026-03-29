@@ -1,14 +1,14 @@
-import threading
-from typing import NamedTuple
+from __future__ import annotations
 
-from sklearn.pipeline import Pipeline
+import threading
+from typing import NamedTuple, Optional
 
 from ml_service.mlflow_utils import load_model
 
 
 class ModelData(NamedTuple):
-    model: Pipeline | None
-    run_id: str | None
+    model: Optional[object] = None
+    run_id: Optional[str] = None
 
 
 class Model:
@@ -30,5 +30,8 @@ class Model:
             self.data = ModelData(model=model, run_id=run_id)
 
     @property
-    def features(self) -> list[str]:
-        return self.data.model.feature_names_in_
+    def features(self):
+        with self.lock:
+            if self.data.model is None:
+                return []
+            return self.data.model.feature_names_in_
