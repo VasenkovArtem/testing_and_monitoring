@@ -3,6 +3,7 @@ from typing import NamedTuple
 
 from sklearn.pipeline import Pipeline
 
+from ml_service.exceptions import ModelLoadError
 from ml_service.mlflow_utils import load_model
 
 
@@ -20,15 +21,28 @@ class Model:
         self.lock = threading.RLock()
         self.data = ModelData(model=None, run_id=None)
 
+
     def get(self) -> ModelData:
         with self.lock:
             return self.data
 
+            
     def set(self, run_id: str) -> None:
-        model = load_model(run_id=run_id)
+        rid = (run_id or '').strip()
+        if not rid:
+            raise ValueError('run_id must be a non-empty string')
+        try:
+            loaded = load_model(run_id=rid)
+        except Exception as e:
+            raise ModelLoadError(str(e)) from e
         with self.lock:
-            self.data = ModelData(model=model, run_id=run_id)
+            self.data = ModelData(model=loaded, run_id=rid)
 
     @property
     def features(self) -> list[str]:
-        return self.data.model.feature_names_in_
+        if self.data.model is None:
+            raise RuntimeError('Model is not loaded')
+        names = getattr(self.data.model, 'feature_names_in_', None)
+        if names is None:
+            raise RuntimeError('Loaded model has no feature_names_in_')
+        return [str(x) for x in names]
