@@ -1,6 +1,12 @@
 import mlflow
+from mlflow.exceptions import MlflowException
+from mlflow.protos.databricks_pb2 import ErrorCode, RESOURCE_DOES_NOT_EXIST
+from mlflow.tracking import MlflowClient
 
 from ml_service import config
+from ml_service.exceptions import ModelNotFound, WrongRunId
+
+_RUN_NOT_FOUND = ErrorCode.Name(RESOURCE_DOES_NOT_EXIST)
 
 
 def configure_mlflow() -> None:
@@ -10,6 +16,17 @@ def configure_mlflow() -> None:
 
 
 def get_model_uri(run_id: str) -> str:
+    try:
+        mlflow.get_run(run_id)
+    except MlflowException as e:
+        if getattr(e, 'error_code', None) == _RUN_NOT_FOUND:
+            raise WrongRunId() from e
+        raise
+
+    artifacts = MlflowClient().list_artifacts(run_id)
+    if not any(a.path == 'model' for a in artifacts):
+        raise ModelNotFound()
+
     return f'runs:/{run_id}/model'
 
 
