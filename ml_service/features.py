@@ -27,3 +27,11 @@ def to_dataframe(req: PredictRequest, needed_columns: list[str] = None) -> pd.Da
     ] if needed_columns is not None else FEATURE_COLUMNS
     row = [getattr(req, column.replace('.', '_')) for column in columns]
     return pd.DataFrame([row], columns=columns)
+
+def validate_features(request: PredictRequest, needed_columns: list[str]) -> list[str]:
+    missing = []
+    for col in needed_columns:
+        attr_name = col.replace('.', '_')
+        if getattr(request, attr_name) is None:
+            missing.append(col)
+    return missing

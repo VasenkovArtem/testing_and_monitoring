@@ -2,10 +2,11 @@ from pydantic import BaseModel, Field
 
 
 class PredictRequest(BaseModel):
-    age: int | None = Field(default=None, description='Возраст человека')
+    age: int | None = Field(default=None,ge=0, description='Возраст человека')
     workclass: str | None = Field(default=None, description='Тип занятости')
     fnlwgt: int | None = Field(
         default=None,
+        ge=0,
         description='Вес наблюдения в данных переписи',
     )
     education: str | None = Field(default=None, description='Образование')
@@ -34,16 +35,19 @@ class PredictRequest(BaseModel):
     )
     capital_gain: int | None = Field(
         default=None,
+        ge=0,
         alias='capital.gain',
         description='Доход от капитала (прибыль от продажи активов)',
     )
     capital_loss: int | None = Field(
         default=None,
+        ge=0,
         alias='capital.loss',
         description='Убытки от капитала',
     )
     hours_per_week: int | None = Field(
         default=None,
+        ge=0,
         alias='hours.per.week',
         description='Количество рабочих часов в неделю',
     )
@@ -59,7 +63,7 @@ class PredictRequest(BaseModel):
 
 class PredictResponse(BaseModel):
     prediction: int = Field(description='Предсказанный класс')
-    probability: float = Field(description='Вероятность предсказанного класса')
+    probability: float = Field(ge=0.0, le=1.0, description='Вероятность предсказанного класса')
 
 
 class UpdateModelRequest(BaseModel):
