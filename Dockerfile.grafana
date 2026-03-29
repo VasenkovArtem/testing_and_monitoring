@@ -1,0 +1,5 @@
+FROM grafana/grafana:11.1.0
+
+COPY monitoring/grafana/provisioning/datasources/prometheus.yml /etc/grafana/provisioning/datasources/prometheus.yml
+COPY monitoring/grafana/provisioning/dashboards/dashboards.yml /etc/grafana/provisioning/dashboards/dashboards.yml
+COPY monitoring/grafana/dashboards/ml_service.json /var/lib/grafana/dashboards/ml_service.json

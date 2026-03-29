@@ -1,0 +1,774 @@
+{
+  "title": "ML Service Dashboard",
+  "uid": "ml-service-main",
+  "schemaVersion": 38,
+  "version": 1,
+  "refresh": "15s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Request Rate (req/s)",
+      "type": "timeseries",
+      "description": "Number of HTTP requests per second, split by endpoint and status code",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-ml"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(http_requests_total[1m])) by (endpoint, status_code)",
+          "legendFormat": "{{endpoint}} {{status_code}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "lineWidth": 2
+          }
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "HTTP Request Latency Percentiles",
+      "type": "timeseries",
+      "description": "Latency percentiles (p75, p90, p95, p99, p99.9) for all endpoints",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-ml"
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.75, sum(rate(http_request_duration_seconds_bucket[5m])) by (le, endpoint))",
+          "legendFormat": "p75 {{endpoint}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.90, sum(rate(http_request_duration_seconds_bucket[5m])) by (le, endpoint))",
+          "legendFormat": "p90 {{endpoint}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le, endpoint))",
+          "legendFormat": "p95 {{endpoint}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket[5m])) by (le, endpoint))",
+          "legendFormat": "p99 {{endpoint}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.999, sum(rate(http_request_duration_seconds_bucket[5m])) by (le, endpoint))",
+          "legendFormat": "p99.9 {{endpoint}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Error Rate by Status Code",
+      "type": "timeseries",
+      "description": "Rate of 4xx and 5xx responses over time",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-ml"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(http_requests_total{status_code=~\"4..\"}[1m])) by (status_code, endpoint)",
+          "legendFormat": "4xx {{endpoint}} {{status_code}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        },
+        {
+          "expr": "sum(rate(http_requests_total{status_code=~\"5..\"}[1m])) by (status_code, endpoint)",
+          "legendFormat": "5xx {{endpoint}} {{status_code}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "color": {
+            "fixedColor": "red"
+          }
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Total Requests (counter)",
+      "type": "stat",
+      "description": "Total HTTP requests received since service start",
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-ml"
+      },
+      "targets": [
+        {
+          "expr": "sum(http_requests_total)",
+          "legendFormat": "Total",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Model Updates Total",
+      "type": "stat",
+      "description": "Number of times the model was swapped via /updateModel",
+      "gridPos": {
+        "x": 18,
+        "y": 8,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-ml"
+      },
+      "targets": [
+        {
+          "expr": "model_update_total",
+          "legendFormat": "Updates",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "Preprocess Latency Percentiles",
+      "type": "timeseries",
+      "description": "How long feature preprocessing takes (p75/p90/p95/p99/p99.9)",
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-ml"
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.75, rate(predict_preprocess_duration_seconds_bucket[5m]))",
+          "legendFormat": "p75",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.90, rate(predict_preprocess_duration_seconds_bucket[5m]))",
+          "legendFormat": "p90",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.95, rate(predict_preprocess_duration_seconds_bucket[5m]))",
+          "legendFormat": "p95",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.99, rate(predict_preprocess_duration_seconds_bucket[5m]))",
+          "legendFormat": "p99",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.999, rate(predict_preprocess_duration_seconds_bucket[5m]))",
+          "legendFormat": "p99.9",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "title": "Numeric Feature Value Distribution (age)",
+      "type": "timeseries",
+      "description": "p50/p90/p99 of the 'age' feature observed in incoming requests",
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-ml"
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, rate(feature_value_bucket{feature=\"age\"}[5m]))",
+          "legendFormat": "age p50",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.90, rate(feature_value_bucket{feature=\"age\"}[5m]))",
+          "legendFormat": "age p90",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.99, rate(feature_value_bucket{feature=\"age\"}[5m]))",
+          "legendFormat": "age p99",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "title": "Numeric Feature Value Distribution (hours.per.week)",
+      "type": "timeseries",
+      "description": "p50/p90/p99 of the hours.per.week feature in incoming requests",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-ml"
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, rate(feature_value_bucket{feature=\"hours.per.week\"}[5m]))",
+          "legendFormat": "hours p50",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.90, rate(feature_value_bucket{feature=\"hours.per.week\"}[5m]))",
+          "legendFormat": "hours p90",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.99, rate(feature_value_bucket{feature=\"hours.per.week\"}[5m]))",
+          "legendFormat": "hours p99",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "title": "Numeric Feature Value Distribution (capital.gain)",
+      "type": "timeseries",
+      "description": "p50/p90/p99 of capital.gain in incoming requests",
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-ml"
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, rate(feature_value_bucket{feature=\"capital.gain\"}[5m]))",
+          "legendFormat": "capital.gain p50",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.90, rate(feature_value_bucket{feature=\"capital.gain\"}[5m]))",
+          "legendFormat": "capital.gain p90",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.99, rate(feature_value_bucket{feature=\"capital.gain\"}[5m]))",
+          "legendFormat": "capital.gain p99",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "title": "Model Inference Latency Percentiles",
+      "type": "timeseries",
+      "description": "How long model.predict_proba() takes (p75/p90/p95/p99/p99.9)",
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-ml"
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.75, rate(model_inference_duration_seconds_bucket[5m]))",
+          "legendFormat": "p75",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.90, rate(model_inference_duration_seconds_bucket[5m]))",
+          "legendFormat": "p90",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.95, rate(model_inference_duration_seconds_bucket[5m]))",
+          "legendFormat": "p95",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.99, rate(model_inference_duration_seconds_bucket[5m]))",
+          "legendFormat": "p99",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.999, rate(model_inference_duration_seconds_bucket[5m]))",
+          "legendFormat": "p99.9",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "title": "Prediction Class Distribution",
+      "type": "timeseries",
+      "description": "Rate of class-0 vs class-1 predictions per second",
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-ml"
+      },
+      "targets": [
+        {
+          "expr": "rate(model_prediction_total[1m])",
+          "legendFormat": "class {{prediction}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        }
+      }
+    },
+    {
+      "id": 22,
+      "title": "Predicted Probability Distribution",
+      "type": "timeseries",
+      "description": "p25/p50/p75/p95 of predicted probabilities \u2014 detects model drift",
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-ml"
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.25, rate(model_prediction_probability_bucket[5m]))",
+          "legendFormat": "p25",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.50, rate(model_prediction_probability_bucket[5m]))",
+          "legendFormat": "p50",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.75, rate(model_prediction_probability_bucket[5m]))",
+          "legendFormat": "p75",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.95, rate(model_prediction_probability_bucket[5m]))",
+          "legendFormat": "p95",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1
+        }
+      }
+    },
+    {
+      "id": 23,
+      "title": "Total Predict Latency Percentiles",
+      "type": "timeseries",
+      "description": "End-to-end /predict latency = preprocess + inference (p75/p90/p95/p99/p99.9)",
+      "gridPos": {
+        "x": 12,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-ml"
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.75, rate(predict_total_duration_seconds_bucket[5m]))",
+          "legendFormat": "p75",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.90, rate(predict_total_duration_seconds_bucket[5m]))",
+          "legendFormat": "p90",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.95, rate(predict_total_duration_seconds_bucket[5m]))",
+          "legendFormat": "p95",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.99, rate(predict_total_duration_seconds_bucket[5m]))",
+          "legendFormat": "p99",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.999, rate(predict_total_duration_seconds_bucket[5m]))",
+          "legendFormat": "p99.9",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        }
+      }
+    },
+    {
+      "id": 30,
+      "title": "Current Model run_id",
+      "type": "stat",
+      "description": "The MLflow run_id of the model currently loaded in the service",
+      "gridPos": {
+        "x": 0,
+        "y": 48,
+        "w": 8,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-ml"
+      },
+      "targets": [
+        {
+          "expr": "model_current_run_id_info",
+          "legendFormat": "{{run_id}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "textMode": "name"
+      }
+    },
+    {
+      "id": 31,
+      "title": "Current Model Type",
+      "type": "stat",
+      "description": "Sklearn estimator class name of the model currently in production",
+      "gridPos": {
+        "x": 8,
+        "y": 48,
+        "w": 8,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-ml"
+      },
+      "targets": [
+        {
+          "expr": "model_current_type_info",
+          "legendFormat": "{{model_type}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "textMode": "name"
+      }
+    },
+    {
+      "id": 32,
+      "title": "Model Update Events",
+      "type": "timeseries",
+      "description": "Cumulative number of model updates over time \u2014 spikes indicate model swaps",
+      "gridPos": {
+        "x": 16,
+        "y": 48,
+        "w": 8,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-ml"
+      },
+      "targets": [
+        {
+          "expr": "model_update_total",
+          "legendFormat": "total updates",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      }
+    },
+    {
+      "id": 33,
+      "title": "Features Used by Current Model",
+      "type": "table",
+      "description": "List of feature names required by the model currently in production",
+      "gridPos": {
+        "x": 0,
+        "y": 52,
+        "w": 24,
+        "h": 6
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-ml"
+      },
+      "targets": [
+        {
+          "expr": "model_current_features_info",
+          "legendFormat": "{{feature}}",
+          "instant": true,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-ml"
+          }
+        }
+      ],
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {}
+        }
+      ]
+    }
+  ]
+}
