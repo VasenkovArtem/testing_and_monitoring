@@ -25,10 +25,19 @@ class Model:
             return self.data
 
     def set(self, run_id: str) -> None:
-        model = load_model(run_id=run_id)
+        try:
+            model = load_model(run_id=run_id)
+        except Exception as e:
+            raise RuntimeError(f"Failed to load model for run_id={run_id}: {e}")
         with self.lock:
             self.data = ModelData(model=model, run_id=run_id)
 
     @property
     def features(self) -> list[str]:
-        return self.data.model.feature_names_in_
+        if self.data.model is None:
+            return []
+
+        if hasattr(self.data.model, "feature_names_in_"):
+            return list(self.data.model.feature_names_in_)
+
+        raise RuntimeError("Model does not contain feature_names_in_")
