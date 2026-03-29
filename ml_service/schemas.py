@@ -1,7 +1,9 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class PredictRequest(BaseModel):
+    model_config = ConfigDict(populate_by_field_name=True)
+
     age: int | None = Field(default=None, description='Возраст человека')
     workclass: str | None = Field(default=None, description='Тип занятости')
     fnlwgt: int | None = Field(
@@ -53,9 +55,6 @@ class PredictRequest(BaseModel):
         description='Страна происхождения',
     )
 
-    class Config:
-        allow_population_by_field_name = True
-
 
 class PredictResponse(BaseModel):
     prediction: int = Field(description='Предсказанный класс')
@@ -68,4 +67,3 @@ class UpdateModelRequest(BaseModel):
 
 class UpdateModelResponse(BaseModel):
     run_id: str = Field(description='MLflow run_id')
-

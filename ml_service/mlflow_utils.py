@@ -13,11 +13,9 @@ def get_model_uri(run_id: str) -> str:
     return f'runs:/{run_id}/model'
 
 
-def load_model(model_uri: str = None, run_id: str = None) -> mlflow.pyfunc.PyFuncModel:
-    """
-    Downloads artifacts locally (if needed) and loads model as an MLflow PyFunc model.
-    """
+def load_model(model_uri: str | None = None, run_id: str | None = None):
     if not model_uri:
+        if not run_id:
+            raise ValueError('run_id or model_uri is required')
         model_uri = get_model_uri(run_id)
     return mlflow.sklearn.load_model(model_uri)
-
