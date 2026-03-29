@@ -1,13 +1,13 @@
-from pydantic import BaseModel, Field
+"""
+Pydantic schemas for API requests/responses.
+"""
+from pydantic import BaseModel, Field, ConfigDict
 
 
 class PredictRequest(BaseModel):
     age: int | None = Field(default=None, description='Возраст человека')
     workclass: str | None = Field(default=None, description='Тип занятости')
-    fnlwgt: int | None = Field(
-        default=None,
-        description='Вес наблюдения в данных переписи',
-    )
+    fnlwgt: int | None = Field(default=None, description='Вес наблюдения в данных переписи')
     education: str | None = Field(default=None, description='Образование')
     education_num: int | None = Field(
         default=None,
@@ -19,19 +19,10 @@ class PredictRequest(BaseModel):
         alias='marital.status',
         description='Семейное положение',
     )
-    occupation: str | None = Field(
-        default=None,
-        description='Профессия / род деятельности',
-    )
-    relationship: str | None = Field(
-        default=None,
-        description='Роль человека в семье',
-    )
+    occupation: str | None = Field(default=None, description='Профессия / род деятельности')
+    relationship: str | None = Field(default=None, description='Роль человека в семье')
     race: str | None = Field(default=None, description='Расовая группа')
-    sex: str | None = Field(
-        default=None,
-        description='Пол человека (Male / Female)',
-    )
+    sex: str | None = Field(default=None, description='Пол человека (Male / Female)')
     capital_gain: int | None = Field(
         default=None,
         alias='capital.gain',
@@ -53,8 +44,10 @@ class PredictRequest(BaseModel):
         description='Страна происхождения',
     )
 
-    class Config:
-        allow_population_by_field_name = True
+    model_config = ConfigDict(
+        populate_by_name=True,
+        extra='ignore',  
+    )
 
 
 class PredictResponse(BaseModel):
@@ -68,4 +61,3 @@ class UpdateModelRequest(BaseModel):
 
 class UpdateModelResponse(BaseModel):
     run_id: str = Field(description='MLflow run_id')
-

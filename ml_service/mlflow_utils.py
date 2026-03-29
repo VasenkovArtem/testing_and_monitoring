@@ -1,6 +1,10 @@
+import logging
 import mlflow
+from mlflow.exceptions import MlflowException
 
 from ml_service import config
+
+logger = logging.getLogger(__name__)
 
 
 def configure_mlflow() -> None:
@@ -19,5 +23,15 @@ def load_model(model_uri: str = None, run_id: str = None) -> mlflow.pyfunc.PyFun
     """
     if not model_uri:
         model_uri = get_model_uri(run_id)
-    return mlflow.sklearn.load_model(model_uri)
-
+    
+    try:
+        logger.info(f"Attempting to load model from: {model_uri}")
+        model = mlflow.sklearn.load_model(model_uri)
+        logger.info("Model loaded successfully")
+        return model
+    except MlflowException as e:
+        logger.error(f"MLflow error while loading model: {e}")
+        raise e
+    except Exception as e:
+        logger.error(f"Unexpected error while loading model: {e}")
+        raise e
