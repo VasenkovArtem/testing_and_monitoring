@@ -1,3 +1,4 @@
+import asyncio
 from typing import Any
 from contextlib import asynccontextmanager
 import logging
@@ -29,6 +30,11 @@ from ml_service.metrics import (
     track_request_duration,
     update_system_metrics,
 )
+from ml_service.drift import (
+    EvidentlyDriftMonitor,
+    InMemoryDriftStore,
+    run_drift_monitor_loop,
+)
 from ml_service.model import Model
 from ml_service.schemas import (
     PredictRequest,
@@ -39,6 +45,10 @@ from ml_service.schemas import (
 
 
 MODEL = Model()
+DRIFT_STORE = InMemoryDriftStore(
+    reference_window_size=config.drift_reference_window_size(),
+    current_window_size=config.drift_current_window_size(),
+)
 logger = logging.getLogger(__name__)
 
 
@@ -66,11 +76,37 @@ async def lifespan(app: FastAPI):
             model=model_state.model,
             features=model_state.model.feature_names_in_,
         )
+        DRIFT_STORE.reset()
         MODEL_UPDATE_TOTAL.labels(source='startup', status='success').inc()
     except Exception:
         MODEL_UPDATE_TOTAL.labels(source='startup', status='failure').inc()
         raise
+    drift_task: asyncio.Task | None = None
+    drift_stop_event = asyncio.Event()
+    project_id = config.evidently_project_id()
+    if project_id:
+        monitor = EvidentlyDriftMonitor(
+            store=DRIFT_STORE,
+            evidently_url=config.evidently_url(),
+            project_id=project_id,
+            min_dataset_size=config.drift_min_dataset_size(),
+        )
+        drift_task = asyncio.ensure_future(
+            run_drift_monitor_loop(
+                monitor=monitor,
+                interval_seconds=config.drift_check_interval_seconds(),
+                stop_event=drift_stop_event,
+            ),
+        )
+        logger.info('Started drift monitor task')
+    else:
+        logger.info('Drift monitor is disabled (EVIDENTLY_PROJECT_ID is not set)')
+
     yield
+
+    if drift_task:
+        drift_stop_event.set()
+        await drift_task
     # add any teardown logic here if needed
 
 
@@ -123,6 +159,7 @@ def create_app() -> FastAPI:
             mark_missing_features(missing_features)
             raise MissingRequiredFeatures(missing_features=missing_features)
         observe_feature_values(df)
+        DRIFT_STORE.add_observation(df)
 
         inference_started = now()
         probability = model.predict_proba(df)[0][1]
@@ -144,6 +181,7 @@ def create_app() -> FastAPI:
                 model=model_state.model,
                 features=model_state.model.feature_names_in_,
             )
+            DRIFT_STORE.reset()
             MODEL_UPDATE_TOTAL.labels(source='api', status='success').inc()
         except Exception:
             MODEL_UPDATE_TOTAL.labels(source='api', status='failure').inc()
