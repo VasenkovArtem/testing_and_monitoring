@@ -1,0 +1,7 @@
+scrape_configs:
+  - job_name: 'ml_service'
+    scrape_interval: 15s
+    metrics_path: '/metrics'
+    static_configs:
+      - targets:
+        - 'ml_service_student4:8890' 
