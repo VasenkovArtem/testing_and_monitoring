@@ -1,7 +1,9 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class PredictRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+
     age: int | None = Field(default=None, description='Возраст человека')
     workclass: str | None = Field(default=None, description='Тип занятости')
     fnlwgt: int | None = Field(
@@ -53,19 +55,20 @@ class PredictRequest(BaseModel):
         description='Страна происхождения',
     )
 
-    class Config:
-        allow_population_by_field_name = True
-
-
 class PredictResponse(BaseModel):
     prediction: int = Field(description='Предсказанный класс')
     probability: float = Field(description='Вероятность предсказанного класса')
 
-
 class UpdateModelRequest(BaseModel):
     run_id: str = Field(description='MLflow run_id')
-
-
+    @field_validator('run_id')
+    @classmethod
+    def run_id_not_blank(cls, v: str) -> str:
+        s = v.strip()
+        if not s:
+            raise ValueError('run_id must not be empty or whitespace')
+        return s
+        
 class UpdateModelResponse(BaseModel):
     run_id: str = Field(description='MLflow run_id')
 
