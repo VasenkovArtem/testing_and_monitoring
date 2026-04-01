@@ -12,10 +12,6 @@ class ModelData(NamedTuple):
 
 
 class Model:
-    """
-    Thread-safe container for the currently active model.
-    """
-
     def __init__(self) -> None:
         self.lock = threading.RLock()
         self.data = ModelData(model=None, run_id=None)
@@ -31,4 +27,13 @@ class Model:
 
     @property
     def features(self) -> list[str]:
-        return self.data.model.feature_names_in_
+        model = self.data.model
+        if model is None:
+            return []
+        if hasattr(model, "feature_names_in_"):
+            return list(model.feature_names_in_)
+        if hasattr(model, "steps"):
+            for _, step in model.steps:
+                if hasattr(step, "feature_names_in_"):
+                    return list(step.feature_names_in_)
+        return []
