@@ -11,8 +11,12 @@ services:
     volumes:
       - ./:/app
     ports:
-      - 1488:8890
+      - 8899:8890
     environment:
       - MLFLOW_TRACKING_URI=http://158.160.2.37:5000/
       - DEFAULT_RUN_ID=${DEFAULT_RUN_ID}
-    command: uvicorn main:app --host 0.0.0.0 --port 8890
+      - EVIDENTLY_URL=http://158.160.2.37:8000/
+      - EVIDENTLY_PROJECT_ID=${EVIDENTLY_PROJECT_ID}
+      - DRIFT_REPORT_INTERVAL_SECONDS=${DRIFT_REPORT_INTERVAL_SECONDS:-30}
+      - DRIFT_WINDOW_SIZE=${DRIFT_WINDOW_SIZE:-5}
+    command: uvicorn main:app --host 0.0.0.0 --port 8890 --reload
