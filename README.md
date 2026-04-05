@@ -21,4 +21,3 @@ docker compose up --build
 ```
 
 Сервис будет доступен на `http://<ip>:1488`.
-

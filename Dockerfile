@@ -8,6 +8,8 @@ RUN pip install -r requirements.txt
 
 WORKDIR /app
 
+ENV PYTHONPATH=/app
+
 COPY . /app
 
 EXPOSE 8890
